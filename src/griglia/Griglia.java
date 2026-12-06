@@ -36,21 +36,17 @@ public class Griglia<T> implements Iterable<T>{
 
     /** Quante righe ha la griglia. */
     public int getRighe() {
-        // getRighe
         return righe;
     }
 
     /** Quante colonne ha la griglia. */
     public int getColonne() {
-        // getColonne
         return colonne;
     }
 
     /** Vero se la casella (riga, colonna) è dentro la griglia. */
     public boolean isDentro(int riga, int colonna) {
-        // isDentro
-        return riga >= 0 && riga < righe
-                && colonna >= 0 && colonna < colonne;
+        return riga >= 0 && riga < righe && colonna >= 0 && colonna < this.colonne;
     }
     private int posizione(int riga, int colonna) {
         if (!isDentro(riga, colonna)) {
@@ -107,117 +103,118 @@ public class Griglia<T> implements Iterable<T>{
     public List<T> riga(int riga) {
         if (riga < 0 || riga >= righe) {
             throw new IllegalArgumentException();
+        }
+
+        List<T> valori = new ArrayList<>();
+
+        for (int c = 0; c < colonne; c++) {
+            valori.add(get(riga, c));
+        }
+        return valori;
+    }
+
+    /**
+     * I valori della colonna, dall'alto in basso, con null per le caselle vuote. È una lista nuova, come
+     * per riga. Se la colonna è fuori lancia IllegalArgumentException.
+     */
+    public List<T> colonna(int colonna) {
+        if (colonna < 0 || colonna >= this.colonne) {
+            throw new IllegalArgumentException();
+        }
+        List<T> valori = new ArrayList<>();
+        for (int r = 0; r < righe; r++) {
+            valori.add(get(r, colonna));
+        }
+        return valori;
+    }
+
+    /**
+     * Tutte le linee della griglia, ognuna una lista nuova come per riga (con null per le caselle vuote):
+     * prima le righe (dalla 0), poi le colonne (dalla 0); se la griglia è quadrata, poi la diagonale da (0, 0) a
+     * (righe - 1, colonne - 1) e quella da (0, colonne - 1) a (righe - 1, 0).
+     */
+    public List<List<T>> linee() {
+        List<List<T>> tutte = new ArrayList<>();
+
+        for (int r = 0; r < righe; r++) {
+            tutte.add(riga(r));
+        }
+
+        for (int c = 0; c < colonne; c++) {
+            tutte.add(colonna(c));
+        }
+
+        if (righe == colonne) {
+            List<T> diagonale1 = new ArrayList<>();
+            List<T> diagonale2 = new ArrayList<>();
+
+            for (int i = 0; i < righe; i++) {
+                diagonale1.add(get(i, i));
+                diagonale2.add(get(i, colonne - 1 - i));
             }
 
-    List<T> valori = new ArrayList<>();
-
-    for (int c = 0; c < colonne; c++) {
-        valori.add(get(riga, c));
-    }
-    return valori;
+            tutte.add(diagonale1);
+            tutte.add(diagonale2);
         }
 
-        /**
-         * I valori della colonna, dall'alto in basso, con null per le caselle vuote. È una lista nuova, come
-         * per riga. Se la colonna è fuori lancia IllegalArgumentException.
-         */
-        public List<T> colonna(int colonna) {
-            if (colonna < 0 || colonna >= this.colonne) {
-                throw new IllegalArgumentException();
-    }
-    List<T> valori = new ArrayList<>();
-    for (int r = 0; r < righe; r++) {
-        valori.add(get(r, colonna));
-    }
-    return valori;
-        }
-
-        /**
-         * Tutte le linee della griglia, ognuna una lista nuova come per riga (con null per le caselle vuote):
-         * prima le righe (dalla 0), poi le colonne (dalla 0); se la griglia è quadrata, poi la diagonale da (0, 0) a
-         * (righe - 1, colonne - 1) e quella da (0, colonne - 1) a (righe - 1, 0).
-         */
-        public List<List<T>> linee() {
-            List<List<T>> tutte = new ArrayList<>();
-
-    for (int r = 0; r < righe; r++) {
-        tutte.add(riga(r));
+        return tutte;
     }
 
-    for (int c = 0; c < colonne; c++) {
-        tutte.add(colonna(c));
-    }
+    /**
+     * Il tris: guarda le linee nell'ordine di linee() e restituisce il valore della prima linea piena di valori
+     * uguali (equals): ogni casella della linea è piena, e il suo valore è uguale a quello della prima casella.
+     * Se nessuna linea è così, restituisce null.
+     * Promette: non cambia la griglia.
+     * Esempio: in una Griglia<Segno>, tris() è il segno che ha fatto tris, o null se nessuno l'ha fatto.
+     */
+    public T tris() {
+        List<List<T>> tutte = linee();
 
-    if (righe == colonne) {
-        List<T> diagonale1 = new ArrayList<>();
-        List<T> diagonale2 = new ArrayList<>();
+        for (List<T> linea : tutte) {
+            T primo = linea.get(0);
 
-        for (int i = 0; i < righe; i++) {
-            diagonale1.add(get(i, i));
-            diagonale2.add(get(i, colonne - 1 - i));
-        }
-
-        tutte.add(diagonale1);
-        tutte.add(diagonale2);
-    }
-
-    return tutte;
-        }
-
-        /**
-         * Il tris: guarda le linee nell'ordine di linee() e restituisce il valore della prima linea piena di valori
-         * uguali (equals): ogni casella della linea è piena, e il suo valore è uguale a quello della prima casella.
-         * Se nessuna linea è così, restituisce null.
-         * Promette: non cambia la griglia.
-         * Esempio: in una Griglia<Segno>, tris() è il segno che ha fatto tris, o null se nessuno l'ha fatto.
-         */
-        public T tris() {
-            List<List<T>> tutte = linee();
-
-    for (List<T> linea : tutte) {
-        T primo = linea.get(0);
-
-        if (primo == null) {
-            continue;
-        }
-
-        boolean uguali = true;
-
-        for (int i = 1; i < linea.size(); i++) {
-            if (!primo.equals(linea.get(i))) {
-                uguali = false;
-                break;
+            if (primo == null) {
+                continue;
             }
-        }
-        if (uguali) {
-            return primo;
-        }
-    }
-    return null;}
 
+            boolean uguali = true;
 
-        /** La griglia riga per riga, con un punto per le caselle vuote e i valori scritti con il loro toString. */
-        @Override
-        public String toString() {
-            StringBuilder s = new StringBuilder();
-            for (int r = 0; r < getRighe(); r++) {
-                for (int c = 0; c < getColonne(); c++) {
-                    T x = get(r, c);
-                    s.append(c == 0 ? "" : " ").append(x == null ? "." : x.toString());
-                }
-                s.append("\n");
-            }
-            return s.toString();
-        }
-
-        @Override 
-        public Iterator<T> iterator(){
-            List<T> piene = new ArrayList<>();
-            for(T c : caselle){
-                if(c != null){
-                    piene.add(c);
+            for (int i = 1; i < linea.size(); i++) {
+                if (!primo.equals(linea.get(i))) {
+                    uguali = false;
+                    break;
                 }
             }
-            return piene.iterator();
+            if (uguali) {
+                return primo;
+            }
         }
+        return null;
     }
+
+
+    /** La griglia riga per riga, con un punto per le caselle vuote e i valori scritti con il loro toString. */
+    @Override
+    public String toString() {
+        StringBuilder s = new StringBuilder();
+        for (int r = 0; r < getRighe(); r++) {
+            for (int c = 0; c < getColonne(); c++) {
+                T x = get(r, c);
+                s.append(c == 0 ? "" : " ").append(x == null ? "." : x.toString());
+            }
+            s.append("\n");
+        }
+        return s.toString();
+    }
+
+    @Override 
+    public Iterator<T> iterator(){
+        List<T> piene = new ArrayList<>();
+        for(T c : caselle){
+            if(c != null){
+                piene.add(c);
+            }
+        }
+        return piene.iterator();
+    }
+}
